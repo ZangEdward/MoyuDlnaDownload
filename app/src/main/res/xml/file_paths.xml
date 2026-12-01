@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <external-files-path name="app_downloads" path="." />
+    <external-files-path name="dlna_cache" path="." />
+    <external-path name="public_downloads" path="Download/" />
+    <cache-path name="cache" path="." />
+</paths>

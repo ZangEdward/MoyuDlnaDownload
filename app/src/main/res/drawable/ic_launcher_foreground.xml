@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 墨鱼身体 -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M54,29C43.5,29 35,37 35,47.5C35,58 43.5,65 54,65C64.5,65 73,58 73,47.5C73,37 64.5,29 54,29Z" />
+    <!-- 触手 -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M39,58C37,63 37,68 39,73C40.4,76.5 43.5,76.5 44.5,73.5C45.5,70.5 45.5,66 45,62.5L39,58Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M69,58C71,63 71,68 69,73C67.6,76.5 64.5,76.5 63.5,73.5C62.5,70.5 62.5,66 63,62.5L69,58Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M50,62C49,67 49,72 51,76C52.2,78.6 55,78.6 56,76C58,72 58,67 57,62L50,62Z" />
+    <!-- 眼睛 -->
+    <path
+        android:fillColor="#FF126E64"
+        android:pathData="M46.5,43.5A3,3 0 1 0 46.5,49.5A3,3 0 1 0 46.5,43.5Z" />
+    <path
+        android:fillColor="#FF126E64"
+        android:pathData="M61.5,43.5A3,3 0 1 0 61.5,49.5A3,3 0 1 0 61.5,43.5Z" />
+</vector>

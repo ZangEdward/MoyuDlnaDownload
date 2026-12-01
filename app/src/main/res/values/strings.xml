@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">墨鱼下载小助手</string>
+    <string name="service_starting">DLNA 接收端启动中…</string>
+    <string name="service_running">DLNA 接收端运行中</string>
+    <string name="service_stopped">DLNA 接收端已停止</string>
+    <string name="channel_name">墨鱼下载服务</string>
+    <string name="channel_description">保持 DLNA 接收端在后台运行</string>
+    <string name="notify_captured">已收到投屏：%1$s</string>
+    <string name="notify_downloading">正在下载：%1$s</string>
+    <string name="action_stop">停止服务</string>
+    <string name="action_download">下载当前</string>
+</resources>
