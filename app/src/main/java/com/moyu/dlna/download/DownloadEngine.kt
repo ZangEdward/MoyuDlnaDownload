@@ -190,12 +190,25 @@ object DownloadEngine {
         }
     }
 
+    private fun readLimited(input: java.io.InputStream, max: Int): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        val buffer = ByteArray(8 * 1024)
+        var total = 0
+        while (total < max) {
+            val count = input.read(buffer, 0, minOf(buffer.size, max - total))
+            if (count < 0) break
+            out.write(buffer, 0, count)
+            total += count
+        }
+        return out.toByteArray()
+    }
+
     private fun fetchText(url: String): String {
         val conn = openConnection(url)
         try {
             val code = conn.responseCode
             if (code !in 200..299) throw IOException("读取播放列表失败：HTTP $code")
-            return conn.inputStream.use { it.readBytes(2 * 1024 * 1024).toString(Charsets.UTF_8) }
+            return conn.inputStream.use { readLimited(it, 2 * 1024 * 1024).toString(Charsets.UTF_8) }
         } finally {
             conn.disconnect()
         }
