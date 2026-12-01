@@ -2,6 +2,7 @@ package com.moyu.dlna
 
 import android.content.Context
 import android.content.SharedPreferences
+import java.util.Locale
 import java.util.UUID
 
 object Settings {
@@ -21,6 +22,14 @@ object Settings {
             val uuid = "uuid:" + UUID.randomUUID().toString().replace("-", "")
             sp.edit().putString(KEY_UUID, uuid).apply()
         }
+        if (sp.getString(KEY_DEVICE_NAME, null).isNullOrBlank()) {
+            sp.edit().putString(KEY_DEVICE_NAME, generateDeviceName()).apply()
+        }
+    }
+
+    private fun generateDeviceName(): String {
+        val suffix = UUID.randomUUID().toString().replace("-", "").take(4).uppercase(Locale.ROOT)
+        return "小苏的墨鱼下载器-$suffix"
     }
 
     private fun edit(block: SharedPreferences.Editor.() -> Unit) {
@@ -36,8 +45,17 @@ object Settings {
         set(value) = edit { putBoolean(KEY_BOOT_START, value) }
 
     var deviceName: String
-        get() = sp.getString(KEY_DEVICE_NAME, "墨鱼下载小助手") ?: "墨鱼下载小助手"
-        set(value) = edit { putString(KEY_DEVICE_NAME, value.trim().ifBlank { "墨鱼下载小助手" }) }
+        get() = sp.getString(KEY_DEVICE_NAME, null)?.takeIf { it.isNotBlank() } ?: generateDeviceName()
+        set(value) {
+            val name = value.trim().ifBlank { generateDeviceName() }
+            edit { putString(KEY_DEVICE_NAME, name) }
+        }
+
+    fun regenerateDeviceName(): String {
+        val name = generateDeviceName()
+        deviceName = name
+        return name
+    }
 
     val uuid: String
         get() = sp.getString(KEY_UUID, null) ?: "uuid:00000000000000000000000000000000"

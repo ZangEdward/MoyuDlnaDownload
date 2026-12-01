@@ -55,12 +55,12 @@ class SsdpResponder(
         val s = MulticastSocket(null)
         s.reuseAddress = true
         val iface = NetworkUtils.findMulticastInterface(ip)
-        val bindAddress = InetSocketAddress(ip, SSDP_PORT)
         try {
-            s.bind(bindAddress)
+            // SSDP 必须监听 1900 端口，且应绑定通配地址才能收到组播 M-SEARCH。
+            s.bind(InetSocketAddress(SSDP_PORT))
         } catch (_: Exception) {
-            // 端口被占用时退化为随机端口：仍可发送 NOTIFY，M-SEARCH 应答可能不可用
-            s.bind(InetSocketAddress(ip, 0))
+            // 端口被其他应用占用时退化为随机端口：NOTIFY 仍可用，M-SEARCH 应答可能不可用。
+            s.bind(InetSocketAddress(0))
         }
         try {
             if (iface != null) s.networkInterface = iface
@@ -90,10 +90,19 @@ class SsdpResponder(
     }
 
     private fun notifyLoop() {
-        sendAllAlive()
+        // 启动后连续广播几次，避免因控制端刚进入局域网而错过第一次 NOTIFY。
+        repeat(3) {
+            if (!running) return
+            sendAllAlive()
+            try {
+                Thread.sleep(800)
+            } catch (_: InterruptedException) {
+                return
+            }
+        }
         while (running) {
             try {
-                Thread.sleep(120_000)
+                Thread.sleep(30_000)
             } catch (_: InterruptedException) {
                 break
             }

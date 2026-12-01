@@ -44,6 +44,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -71,15 +72,10 @@ import com.moyu.dlna.dlna.DlnaForegroundService
 import com.moyu.dlna.model.CastMedia
 import com.moyu.dlna.model.DownloadTask
 import com.moyu.dlna.state.AppState
-import com.moyu.dlna.ui.theme.Background
-import com.moyu.dlna.ui.theme.Error
 import com.moyu.dlna.ui.theme.MoyuTheme
-import com.moyu.dlna.ui.theme.OnSurface
-import com.moyu.dlna.ui.theme.OnSurfaceVariant
-import com.moyu.dlna.ui.theme.Outline
-import com.moyu.dlna.ui.theme.Primary
-import com.moyu.dlna.ui.theme.Success
-import com.moyu.dlna.ui.theme.Warning
+import com.moyu.dlna.ui.theme.errorColor
+import com.moyu.dlna.ui.theme.successColor
+import com.moyu.dlna.ui.theme.warningColor
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -111,6 +107,7 @@ fun MainScreen() {
     var storageGranted by remember { mutableStateOf(hasStoragePermission(context)) }
     var autoDownload by remember { mutableStateOf(Settings.autoDownload) }
     var bootStart by remember { mutableStateOf(Settings.bootStart) }
+    var deviceName by remember { mutableStateOf(Settings.deviceName) }
 
     val requestNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         notificationGranted = it
@@ -130,22 +127,22 @@ fun MainScreen() {
     }
 
     Scaffold(
-        containerColor = Background,
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             TopAppBar(
                 title = {
                     Column {
                         Text("墨鱼下载小助手", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         Text("DLNA 投屏接收 · 本地下载", style = MaterialTheme.typography.labelSmall,
-                            color = OnSurfaceVariant)
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 },
                 actions = {
-                    IconButton(onClick = { DlnaForegroundService.start(context) }) {
+                    IconButton(onClick = { DlnaForegroundService.restart(context) }) {
                         Icon(Icons.Filled.Refresh, contentDescription = "重启接收端")
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Background)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background)
             )
         }
     ) { padding ->
@@ -160,6 +157,7 @@ fun MainScreen() {
                     address = address,
                     message = message,
                     onStart = { DlnaForegroundService.start(context) },
+                    onRestart = { DlnaForegroundService.restart(context) },
                     onStop = { DlnaForegroundService.stop(context) }
                 )
             }
@@ -194,6 +192,12 @@ fun MainScreen() {
 
             item {
                 SettingsCard(
+                    deviceName = deviceName,
+                    onDeviceNameChange = {
+                        deviceName = it
+                        Settings.deviceName = it
+                    },
+                    onRandomizeName = { deviceName = Settings.regenerateDeviceName() },
                     autoDownload = autoDownload,
                     onAutoDownloadChange = {
                         autoDownload = it
@@ -203,7 +207,8 @@ fun MainScreen() {
                     onBootStartChange = {
                         bootStart = it
                         Settings.bootStart = it
-                    }
+                    },
+                    onRestart = { DlnaForegroundService.restart(context) }
                 )
             }
 
@@ -212,7 +217,7 @@ fun MainScreen() {
                     "下载任务",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = OnSurface,
+                    color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.padding(vertical = 4.dp)
                 )
             }
@@ -226,7 +231,7 @@ fun MainScreen() {
                         Text(
                             "暂无任务。收到投屏后点击“下载并合并到本地”，或打开自动下载。",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = OnSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(18.dp)
                         )
                     }
@@ -238,10 +243,14 @@ fun MainScreen() {
             }
 
             item {
+                AboutCard()
+            }
+
+            item {
                 Text(
                     "仅用于个人局域网投屏内容的备份与学习，请遵守当地法律法规和版权规定。",
                     style = MaterialTheme.typography.bodySmall,
-                    color = OnSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp)
                 )
             }
@@ -255,6 +264,7 @@ private fun StatusCard(
     address: String,
     message: String,
     onStart: () -> Unit,
+    onRestart: () -> Unit,
     onStop: () -> Unit
 ) {
     Card(
@@ -266,7 +276,7 @@ private fun StatusCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     Modifier.size(10.dp).background(
-                        if (running) Success else OnSurfaceVariant,
+                        if (running) successColor() else MaterialTheme.colorScheme.onSurfaceVariant,
                         RoundedCornerShape(50)
                     )
                 )
@@ -278,24 +288,30 @@ private fun StatusCard(
                 )
             }
             Spacer(Modifier.height(12.dp))
-            Text("设备名：${Settings.deviceName}", style = MaterialTheme.typography.bodySmall, color = OnSurfaceVariant)
+            Text("设备名：${Settings.deviceName}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
                 "服务地址：${address.ifBlank { "尚未启动" }}",
                 style = MaterialTheme.typography.bodySmall,
-                color = OnSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             if (message.isNotBlank()) {
                 Spacer(Modifier.height(6.dp))
-                Text(message, style = MaterialTheme.typography.bodySmall, color = Primary)
+                Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
             }
             Spacer(Modifier.height(14.dp))
             Row {
-                Button(onClick = onStart, enabled = !running, modifier = Modifier.weight(1f)) {
-                    Text(if (running) "已启动" else "启动服务")
-                }
-                Spacer(Modifier.width(10.dp))
-                OutlinedButton(onClick = onStop, enabled = running, modifier = Modifier.weight(1f)) {
-                    Text("停止服务")
+                if (running) {
+                    OutlinedButton(onClick = onRestart, modifier = Modifier.weight(1f)) {
+                        Text("重启接收端")
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    OutlinedButton(onClick = onStop, modifier = Modifier.weight(1f)) {
+                        Text("停止服务")
+                    }
+                } else {
+                    Button(onClick = onStart, modifier = Modifier.fillMaxWidth()) {
+                        Text("启动服务")
+                    }
                 }
             }
         }
@@ -309,9 +325,10 @@ private fun PermissionCard(text: String, onGrant: () -> Unit) {
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.Info, contentDescription = null, tint = Warning)
+            Icon(Icons.Filled.Info, contentDescription = null, tint = warningColor())
             Spacer(Modifier.width(12.dp))
-            Text(text, style = MaterialTheme.typography.bodySmall, color = OnSurfaceVariant,
+            Text(text, style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f))
             TextButton(onClick = onGrant) { Text("去授权") }
         }
@@ -329,7 +346,7 @@ private fun CastCard(cast: CastMedia?, onDownload: () -> Unit, onCopy: (String) 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     Icons.Filled.Cast, contentDescription = null,
-                    tint = if (cast != null) Primary else OnSurfaceVariant
+                    tint = if (cast != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.width(10.dp))
                 Text(
@@ -344,7 +361,7 @@ private fun CastCard(cast: CastMedia?, onDownload: () -> Unit, onCopy: (String) 
                 Text(
                     "尚未收到投屏。打开视频或音乐 App，点击投屏按钮，选择「${Settings.deviceName}」即可。",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = OnSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             } else {
                 Text(
@@ -362,13 +379,13 @@ private fun CastCard(cast: CastMedia?, onDownload: () -> Unit, onCopy: (String) 
                 Text(
                     "$tag · ${formatTime(cast.receivedAt)}",
                     style = MaterialTheme.typography.labelSmall,
-                    color = OnSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
                     cast.url,
                     style = MaterialTheme.typography.bodySmall,
-                    color = OnSurfaceVariant,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -391,10 +408,14 @@ private fun CastCard(cast: CastMedia?, onDownload: () -> Unit, onCopy: (String) 
 
 @Composable
 private fun SettingsCard(
+    deviceName: String,
+    onDeviceNameChange: (String) -> Unit,
+    onRandomizeName: () -> Unit,
     autoDownload: Boolean,
     onAutoDownloadChange: (Boolean) -> Unit,
     bootStart: Boolean,
-    onBootStartChange: (Boolean) -> Unit
+    onBootStartChange: (Boolean) -> Unit,
+    onRestart: () -> Unit
 ) {
     Card(
         shape = RoundedCornerShape(20.dp),
@@ -406,7 +427,26 @@ private fun SettingsCard(
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold
             )
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(10.dp))
+            OutlinedTextField(
+                value = deviceName,
+                onValueChange = onDeviceNameChange,
+                label = { Text("接收端设备名") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+                trailingIcon = {
+                    IconButton(onClick = onRandomizeName) {
+                        Icon(Icons.Filled.Refresh, contentDescription = "随机生成设备名")
+                    }
+                }
+            )
+            Text(
+                "投屏时选择这个名字；首次安装已随机生成，避免和其他设备重名。修改后建议重启接收端。",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            TextButton(onClick = onRestart) { Text("重启接收端使设备名生效") }
+            Spacer(Modifier.height(4.dp))
             ToggleRow(
                 title = "自动下载",
                 subtitle = "收到投屏后自动开始下载并合并",
@@ -425,6 +465,47 @@ private fun SettingsCard(
 }
 
 @Composable
+private fun AboutCard() {
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(Modifier.padding(18.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    Icons.Filled.Info,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    "关于",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            Text(
+                "这是送给小苏的专用下载器。",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "墨鱼下载小助手 · v1.0",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                "基于 DLNA MediaRenderer 原理，把局域网投屏的视频/音频保存到本地。",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
 private fun ToggleRow(
     title: String,
     subtitle: String,
@@ -434,7 +515,7 @@ private fun ToggleRow(
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = OnSurfaceVariant)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
@@ -462,14 +543,14 @@ private fun TaskItem(task: DownloadTask, onOpen: (DownloadTask) -> Unit) {
             LinearProgressIndicator(
                 progress = { task.progress / 100f },
                 modifier = Modifier.fillMaxWidth(),
-                color = Primary,
-                trackColor = Outline
+                color = MaterialTheme.colorScheme.primary,
+                trackColor = MaterialTheme.colorScheme.outline
             )
             Spacer(Modifier.height(8.dp))
             Text(
                 task.detail.ifBlank { task.url },
                 style = MaterialTheme.typography.bodySmall,
-                color = OnSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
@@ -483,9 +564,9 @@ private fun TaskItem(task: DownloadTask, onOpen: (DownloadTask) -> Unit) {
 @Composable
 private fun StatusChip(status: DownloadTask.Status) {
     val color = when (status) {
-        DownloadTask.Status.DONE -> Success
-        DownloadTask.Status.FAILED -> Error
-        else -> Primary
+        DownloadTask.Status.DONE -> successColor()
+        DownloadTask.Status.FAILED -> errorColor()
+        else -> MaterialTheme.colorScheme.primary
     }
     Box(
         Modifier
