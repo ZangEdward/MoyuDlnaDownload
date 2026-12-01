@@ -91,6 +91,13 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+
+    override fun onStart() {
+        super.onStart()
+        // 必须在 Activity 进入前台后启动前台服务；在 Compose 首次组合（onCreate 阶段）
+        // 启动会被 Android 12+ 判定为后台启动并拒绝。
+        DlnaForegroundService.start(this)
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -117,7 +124,6 @@ fun MainScreen() {
     }
 
     LaunchedEffect(Unit) {
-        DlnaForegroundService.start(context)
         if (!hasNotificationPermission(context)) {
             requestNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         }

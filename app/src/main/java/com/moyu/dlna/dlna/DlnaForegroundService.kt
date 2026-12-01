@@ -12,7 +12,9 @@ import android.net.LinkProperties
 import android.net.Network
 import android.net.wifi.WifiManager
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import androidx.core.content.ContextCompat
 import com.moyu.dlna.MoyuApp
 import com.moyu.dlna.R
@@ -52,11 +54,34 @@ class DlnaForegroundService : Service() {
 
         private fun dispatch(context: Context, action: String) {
             val intent = Intent(context, DlnaForegroundService::class.java).setAction(action)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                ContextCompat.startForegroundService(context, intent)
-            } else {
-                @Suppress("DEPRECATION")
-                context.startService(intent)
+            if (action == ACTION_STOP) {
+                try {
+                    @Suppress("DEPRECATION")
+                    context.startService(intent)
+                } catch (_: Exception) {
+                }
+                return
+            }
+            val startOnce = {
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        ContextCompat.startForegroundService(context, intent)
+                    } else {
+                        @Suppress("DEPRECATION")
+                        context.startService(intent)
+                    }
+                    true
+                } catch (_: Exception) {
+                    false
+                }
+            }
+            if (!startOnce()) {
+                // 某些 ROM 在 Activity 刚进入前台时仍会短暂拒绝，延迟到主线程下一轮再试。
+                Handler(Looper.getMainLooper()).postDelayed({
+                    if (!startOnce()) {
+                        AppState.postMessage("系统延迟了服务启动，请稍候或点击重启接收端")
+                    }
+                }, 1000)
             }
         }
     }
