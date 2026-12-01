@@ -32,7 +32,7 @@ jobs:
           fi
           echo "ANDROID_HOME=$ANDROID_HOME"
           if ! command -v sdkmanager >/dev/null 2>&1; then
-            SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 2 -type f -name sdkmanager 2>/dev/null | sort -V | tail -n 1)
+            SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 4 -type f -name sdkmanager 2>/dev/null | sort -V | tail -n 1)
             if [ -z "$SDKMANAGER" ]; then
               echo "sdkmanager not found"
               exit 1
